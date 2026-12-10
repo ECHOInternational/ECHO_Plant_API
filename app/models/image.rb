@@ -25,6 +25,12 @@ class Image < ApplicationRecord
   DISPLAY_ORDER = Arel.sql('images.position ASC NULLS LAST, images.created_at ASC, images.id ASC')
   scope :display_ordered, -> { reorder(DISPLAY_ORDER) }
 
+  # What an images connection lists: soft-deleted images (deleteImage) are left
+  # out unless the client asks for them, e.g. the admin interface offering
+  # restore. Everything else about who may see an image stays with the policy
+  # scope this is chained onto.
+  scope :listable, ->(include_deleted: false) { include_deleted ? all : where.not(visibility: :deleted) }
+
   before_create :append_position
   before_update :append_position_on_reparent
 

@@ -17,7 +17,12 @@ module Types
 
     field :images, Types::ImageType.connection_type,
           description: 'A list of images related to a life cycle event',
-          null: true
+          null: true do
+      argument :include_deleted, Boolean,
+               required: false,
+               default_value: false,
+               description: 'Also list soft-deleted images (deleteImage), e.g. to offer restoring them. Default false.'
+    end
 
     field :notes, String,
           description: 'Full text notes for a life cycle event',

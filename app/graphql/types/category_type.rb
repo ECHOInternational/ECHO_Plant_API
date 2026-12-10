@@ -30,7 +30,12 @@ module Types
           deprecation_reason: 'Use ownerOrganization; email-based ownership is being retired.'
     field :images, Types::ImageType.connection_type,
           description: 'A list of images related to a category',
-          null: true
+          null: true do
+      argument :include_deleted, Boolean,
+               required: false,
+               default_value: false,
+               description: 'Also list soft-deleted images (deleteImage), e.g. to offer restoring them. Default false.'
+    end
     field :translations, [Types::CategoryType::CategoryTranslationType],
           description: 'Translations of translatable category fields',
           null: false,
@@ -76,8 +81,8 @@ module Types
       )
     end
 
-    def images
-      Pundit.policy_scope(context[:current_user], @object.images).display_ordered
+    def images(include_deleted: false)
+      Pundit.policy_scope(context[:current_user], @object.images).listable(include_deleted: include_deleted).display_ordered
     end
 
     def visibility

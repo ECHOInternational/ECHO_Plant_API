@@ -21,8 +21,8 @@ module Types
           description: 'Where did the germplasm come from (ECHO Florida,ECHO Asia,ECHO Tanzania,Other',
           null: false
 
-    def images
-      Pundit.policy_scope(context[:current_user], @object.images).display_ordered
+    def images(include_deleted: false)
+      Pundit.policy_scope(context[:current_user], @object.images).listable(include_deleted: include_deleted).display_ordered
     end
   end
 end

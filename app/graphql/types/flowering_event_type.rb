@@ -13,8 +13,8 @@ module Types
           description: 'Days to 50% flowering is determined by recording the number of days until 50% of plants in a plot had at least one open flower',
           null: true
 
-    def images
-      Pundit.policy_scope(context[:current_user], @object.images).display_ordered
+    def images(include_deleted: false)
+      Pundit.policy_scope(context[:current_user], @object.images).listable(include_deleted: include_deleted).display_ordered
     end
   end
 end

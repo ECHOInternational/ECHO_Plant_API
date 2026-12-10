@@ -154,7 +154,12 @@ module Types
           deprecation_reason: 'Use ownerOrganization; email-based ownership is being retired.'
     field :images, Types::ImageType.connection_type,
           description: 'A list of images related to a plant',
-          null: true
+          null: true do
+      argument :include_deleted, Boolean,
+               required: false,
+               default_value: false,
+               description: 'Also list soft-deleted images (deleteImage), e.g. to offer restoring them. Default false.'
+    end
     field :translations, [Types::PlantType::PlantTranslationType],
           description: 'Translations of translatable plant fields',
           null: false,
@@ -277,10 +282,12 @@ module Types
     # Children are loaded for a whole page of plants at once (Loaders::Batch):
     # the same SQL as the per-plant association, with plant_id IN (...), then
     # split by plant in the order the query returned.
-    def images
+    def images(include_deleted: false)
       user = context[:current_user]
-      Loaders::Batch.for(context, :plant_images, default: []) do |ids|
+      key = include_deleted ? :plant_images_with_deleted : :plant_images
+      Loaders::Batch.for(context, key, default: []) do |ids|
         Pundit.policy_scope(user, Image.where(imageable_type: 'Plant', imageable_id: ids))
+              .listable(include_deleted: include_deleted)
               .display_ordered.to_a.group_by(&:imageable_id)
       end.load(@object.id)
     end

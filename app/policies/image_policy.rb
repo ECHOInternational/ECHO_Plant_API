@@ -3,10 +3,15 @@
 # Defines the unique security policy for Image objects.
 #
 # Images are inherited children in the new model: rights flow through the
-# imageable record's own policy (which itself unions legacy email ownership
-# with organization capabilities). The image's own owned_by column remains a
-# legacy uploader path honored via super (OwnedResourcePolicy) during the
-# transition window.
+# imageable record's own policy, which is organization membership.
+#
+#   update? / soft_delete? / restore?  -- whoever may update the parent record.
+#     No separate trust-level gate: creating an image (CreateImage) only asks
+#     the parent's update?, so anyone who can add an image can also correct
+#     and remove it. A can_write? gate here used to strand trust-1 organization
+#     editors with images they could upload but never edit or delete.
+#   destroy? (hard delete, irreversible) -- org_admin of the organization that
+#     owns the parent record, or a system superuser.
 class ImagePolicy < OwnedResourcePolicy
   def show?
     return true if user && imageable_readable?
@@ -15,17 +20,29 @@ class ImagePolicy < OwnedResourcePolicy
   end
 
   def update?
-    if user&.can_write?
-      return true if imageable_manageable?
-    end
-    super
+    imageable_manageable? || super
   end
 
+  # Soft delete and restore are reversible, so they are granted with editing.
+  def soft_delete?
+    imageable_manageable?
+  end
+
+  def restore?
+    imageable_manageable?
+  end
+
+  # Hard delete. Images have no owner_organization_id column of their own; the
+  # owning organization is the parent's (a life-cycle event's is its
+  # specimen's). :manage_org is the capability only org_admin holds.
   def destroy?
-    if user&.can_write?
-      return true if imageable_manageable?
-    end
-    super
+    return false unless user
+    return true if user.super_admin?
+
+    org_id = imageable_owner_organization_id
+    return false if org_id.nil?
+
+    user.organization_capability?(org_id, :manage_org)
   end
 
   def create?
@@ -84,6 +101,8 @@ class ImagePolicy < OwnedResourcePolicy
   # True when the actor may manage (update) the record this image hangs off,
   # per that record's own policy -- the organization capabilities, in one place.
   def imageable_manageable?
+    return false unless user
+
     imageable = record.imageable
     return false if imageable.nil?
 
@@ -100,5 +119,13 @@ class ImagePolicy < OwnedResourcePolicy
     return false if imageable.nil?
 
     Pundit.policy(user, imageable).show?
+  end
+
+  def imageable_owner_organization_id
+    imageable = record.imageable
+    imageable = imageable.specimen if imageable.is_a?(LifeCycleEvent)
+    return nil unless imageable.respond_to?(:owner_organization_id)
+
+    imageable.owner_organization_id
   end
 end
