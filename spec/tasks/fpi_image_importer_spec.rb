@@ -33,7 +33,7 @@ RSpec.describe FpiImageImporter do
     image = Image.find(described_class.image_id('photo', 7))
     expect(image).to have_attributes(imageable_id: plant.id, s3_bucket: 'images-test', s3_key: 'test/fpi/photos/7-aaaaaaaaaaaa.jpg',
                                      data_source_id: data_source.id, source_record_id: 'photos:7', source_digest: sha,
-                                     attribution: described_class::ATTRIBUTION, created_by: data_source.service_principal!.email)
+                                     attribution: described_class::PHOTO_ATTRIBUTION, created_by: data_source.service_principal!.email)
     expect(image.visibility_private?).to be true
     expect(Mobility.with_locale(:en) { image.name }).to eq 'Moringa oleifera (photo 1)'
     expect(PaperTrail::Version.where(item_type: 'Image', item_id: image.id).last.whodunnit).to eq data_source.service_principal!.id
@@ -43,6 +43,25 @@ RSpec.describe FpiImageImporter do
     import(entry(kind: 'drawing', rowid: 3, name: 'Moringa oleifera (drawing 1)'))
     image = Image.find(described_class.image_id('drawing', 3))
     expect(image.image_attributes.map { |a| Mobility.with_locale(:en) { a.name } }).to eq ['Drawing']
+  end
+
+  # The photographs are the work of two people, the drawings of one, so the credit follows the
+  # kind. Getting this backwards miscredits someone's work, which no other test would catch.
+  it 'credits a drawing to Bruce French and a photograph to both photographers' do
+    import(entry(rowid: 11), entry(kind: 'drawing', rowid: 12, name: 'Moringa oleifera (drawing 1)'))
+
+    expect(Image.find(described_class.image_id('photo', 11)).attribution)
+      .to eq 'Food Plants International (B.French and A.Maynard)'
+    expect(Image.find(described_class.image_id('drawing', 12)).attribution)
+      .to eq 'Food Plants International (Bruce French)'
+  end
+
+  it 'keeps a curator-edited attribution rather than resetting it to the constant' do
+    import(entry)
+    image = Image.find(described_class.image_id('photo', 7))
+    image.update!(attribution: 'Someone else entirely')
+    import(entry(sha256: 'c' * 64)) # new bytes, so the row is replaced
+    expect(Image.find(described_class.image_id('photo', 7)).attribution).to eq 'Someone else entirely'
   end
 
   it 'is idempotent: a second run over the same manifest changes nothing' do
