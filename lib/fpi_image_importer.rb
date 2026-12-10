@@ -36,9 +36,19 @@ require Rails.root.join('lib/fpi_image_manifest_entry')
 class FpiImageImporter
   DRAWING_ATTRIBUTE = 'Drawing'
   # Decision 57: permission to use every FPI image is granted; the written
-  # documentation and the exact credit wording follow. Changing this constant
+  # documentation and the exact credit wording follow. Changing these constants
   # does not rewrite existing images.
-  ATTRIBUTION = 'Food Plants International (Bruce French)'
+  #
+  # The credit differs by kind: the photographs are the work of two people, the
+  # drawings of one (Nate, 2026-12-10). The images already in production were
+  # re-credited in place by the connector's tools/fpi-image-attribution.py; these
+  # are what every image written from here on carries.
+  PHOTO_ATTRIBUTION = 'Food Plants International (B.French and A.Maynard)'
+  DRAWING_ATTRIBUTION = 'Food Plants International (Bruce French)'
+
+  def self.attribution_for(kind)
+    kind.to_s == 'drawing' ? DRAWING_ATTRIBUTION : PHOTO_ATTRIBUTION
+  end
 
   Totals = FpiImageImportTotals
 
@@ -130,7 +140,7 @@ class FpiImageImporter
     {
       id: entry.image_id, imageable: plant, s3_bucket: @bucket, s3_key: entry.key, visibility: :private,
       name: carried.fetch(:name, entry.name), description: carried[:description],
-      attribution: carried.fetch(:attribution, ATTRIBUTION),
+      attribution: carried.fetch(:attribution, self.class.attribution_for(entry.kind)),
       created_by: @principal.email, owned_by: @principal.email,
       data_source_id: @data_source.id, source_record_id: entry.source_record_id, source_digest: entry.sha256,
       image_attribute_ids: (carried[:attribute_ids] || []) | (entry.drawing? ? [drawing_attribute.id] : [])
