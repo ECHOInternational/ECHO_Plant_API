@@ -1,0 +1,12 @@
+mutation RestoreImage($input: RestoreImageInput!) {
+    restoreImage(input: $input) {
+      image {
+        id
+      }
+      errors {
+        field
+        message
+        code
+      }
+    }
+  }

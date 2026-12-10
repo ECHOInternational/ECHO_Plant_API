@@ -1,0 +1,10 @@
+mutation HardDeleteImage($input: HardDeleteImageInput!) {
+    hardDeleteImage(input: $input) {
+      imageId
+      errors {
+        field
+        message
+        code
+      }
+    }
+  }
