@@ -89,9 +89,8 @@ RSpec.describe 'Delete Image Mutation', type: :graphql_mutation do
       before :each do
         @image_id = PlantApiSchema.id_from_object(image, Image, {})
       end
-      it 'deletes the record' do
+      it 'soft deletes the record (kept, marked deleted)' do
         record_id = image.id
-        expect { Image.find record_id }.to_not raise_error(ActiveRecord::RecordNotFound)
         result = PlantApiSchema.execute(query_string, context: { current_user: current_user }, variables: {
                                           input: {
                                             imageId: @image_id
@@ -101,7 +100,17 @@ RSpec.describe 'Delete Image Mutation', type: :graphql_mutation do
         expect(result).to include 'data'
         expect(result['data']['deleteImage']).to include 'imageId'
         expect(result['data']['deleteImage']['imageId']).to eq @image_id
-        expect { Image.find record_id }.to raise_error(ActiveRecord::RecordNotFound)
+        expect(Image.find(record_id)).to be_visibility_deleted
+      end
+
+      it 'treats deleting an already-deleted image as success' do
+        image.update!(visibility: :deleted)
+        result = PlantApiSchema.execute(query_string, context: { current_user: current_user }, variables: {
+                                          input: { imageId: @image_id }
+                                        })
+        expect(result['errors']).to be_nil
+        expect(result['data']['deleteImage']['imageId']).to eq @image_id
+        expect(result['data']['deleteImage']['errors']).to eq []
       end
     end
   end

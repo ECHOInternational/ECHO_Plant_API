@@ -34,7 +34,7 @@ module Mutations
       return { images: nil, errors: errors } if errors.any?
 
       renumber(imageable, listed + (current - listed))
-      { images: Pundit.policy_scope(context[:current_user], imageable.images).display_ordered.to_a, errors: [] }
+      { images: Pundit.policy_scope(context[:current_user], imageable.images).listable.display_ordered.to_a, errors: [] }
     end
 
     private

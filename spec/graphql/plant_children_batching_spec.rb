@@ -103,7 +103,8 @@ RSpec.describe 'Plant children batched per page', type: :graphql_query do
   end
 
   def expected_children(plant, user)
-    images = Pundit.policy_scope(user, plant.images).display_ordered.to_a
+    # Soft-deleted images are left out of the connection unless includeDeleted.
+    images = Pundit.policy_scope(user, plant.images).listable.display_ordered.to_a
     categories = Pundit.policy_scope(user, plant.categories).to_a
     { 'categories' => { 'totalCount' => categories.size, 'nodes' => uuids(categories) },
       'images' => { 'pageInfo' => { 'hasNextPage' => false }, 'nodes' => uuids(images) } }

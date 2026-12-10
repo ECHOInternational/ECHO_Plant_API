@@ -89,7 +89,13 @@ module Types
           description: "Updates an image's editable metadata"
     field :delete_image,
           mutation: Mutations::DeleteImage,
-          description: 'Deletes an image'
+          description: 'Soft deletes an image (reversible with restoreImage)'
+    field :restore_image,
+          mutation: Mutations::RestoreImage,
+          description: 'Restores a soft-deleted image (it comes back private)'
+    field :hard_delete_image,
+          mutation: Mutations::HardDeleteImage,
+          description: "Permanently deletes a soft-deleted image; org admins of the parent record's organization only"
     field :reorder_images,
           mutation: Mutations::ReorderImages,
           description: "Sets the display order of a record's images"

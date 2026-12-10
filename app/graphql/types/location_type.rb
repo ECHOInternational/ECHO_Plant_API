@@ -27,7 +27,12 @@ module Types
           deprecation_reason: 'Use ownerOrganization; email-based ownership is being retired.'
     field :images, Types::ImageType.connection_type,
           description: 'A list of images related to a location',
-          null: true
+          null: true do
+      argument :include_deleted, Boolean,
+               required: false,
+               default_value: false,
+               description: 'Also list soft-deleted images (deleteImage), e.g. to offer restoring them. Default false.'
+    end
     field :visibility, Types::VisibilityEnum,
           description: 'The visibility of the location. Can be: PUBLIC, PRIVATE, DRAFT, DELETED',
           null: false,
@@ -89,8 +94,8 @@ module Types
           description: 'The date and time that the record was last updated',
           null: false
 
-    def images
-      Pundit.policy_scope(context[:current_user], @object.images).display_ordered
+    def images(include_deleted: false)
+      Pundit.policy_scope(context[:current_user], @object.images).listable(include_deleted: include_deleted).display_ordered
     end
 
     def visibility

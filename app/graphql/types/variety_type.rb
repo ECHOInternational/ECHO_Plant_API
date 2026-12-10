@@ -86,7 +86,12 @@ module Types
           deprecation_reason: 'Use ownerOrganization; email-based ownership is being retired.'
     field :images, Types::ImageType.connection_type,
           description: 'A list of images related to a variety',
-          null: true
+          null: true do
+      argument :include_deleted, Boolean,
+               required: false,
+               default_value: false,
+               description: 'Also list soft-deleted images (deleteImage), e.g. to offer restoring them. Default false.'
+    end
     field :translations, [Types::VarietyType::VarietyTranslationType],
           description: 'Translations of translatable variety fields',
           null: false,
@@ -203,8 +208,8 @@ module Types
           max_page_size: 50
     # field :versions, Types::VarietyType::VarietyVersionConnectionWithTotalCountType, null: false, connection: true
 
-    def images
-      Pundit.policy_scope(context[:current_user], @object.images).display_ordered
+    def images(include_deleted: false)
+      Pundit.policy_scope(context[:current_user], @object.images).listable(include_deleted: include_deleted).display_ordered
     end
 
     # Actor identity is sensitive, so history is gated by the same policy that

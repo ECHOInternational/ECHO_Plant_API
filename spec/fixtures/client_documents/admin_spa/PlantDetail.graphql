@@ -148,7 +148,7 @@ query PlantDetail($id: ID!, $perspective: Perspective) {
           }
         }
       }
-      images(first: 50) {
+      images(first: 50, includeDeleted: true) {
         edges {
           node {
             id
@@ -158,6 +158,8 @@ query PlantDetail($id: ID!, $perspective: Perspective) {
             visibility
             canEdit
             canDelete
+            canRestore
+            canHardDelete
             ownedBy
             description
             attribution

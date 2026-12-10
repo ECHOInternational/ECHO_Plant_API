@@ -31,7 +31,7 @@ query SpecimenDetail($id: ID!, $eventsAfter: String) {
         uuid
         name
       }
-      images(first: 50) {
+      images(first: 50, includeDeleted: true) {
         edges {
           node {
             id
@@ -41,6 +41,8 @@ query SpecimenDetail($id: ID!, $eventsAfter: String) {
             visibility
             canEdit
             canDelete
+            canRestore
+            canHardDelete
             ownedBy
             description
             attribution
@@ -66,7 +68,7 @@ query SpecimenDetail($id: ID!, $eventsAfter: String) {
             deleted
             canEdit
             __typename
-            images(first: 10) {
+            images(first: 10, includeDeleted: true) {
               edges {
                 node {
                   id
@@ -76,6 +78,8 @@ query SpecimenDetail($id: ID!, $eventsAfter: String) {
                   visibility
                   canEdit
                   canDelete
+                  canRestore
+                  canHardDelete
                   ownedBy
                   description
                   attribution

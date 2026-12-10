@@ -63,13 +63,25 @@ module Types
       @object.visibility.to_sym
     end
 
-    # CapabilityFields overrides: Image uses destroy? for delete; no restore.
+    field :can_hard_delete, Boolean,
+          description: 'True when the current user may permanently delete this image (hardDeleteImage): ' \
+                       "an org admin of the parent record's organization, or a system superuser. " \
+                       'The image must also be soft deleted first.',
+          null: false,
+          resolver_method: :hard_deletable?
+
+    def hard_deletable?
+      resolved_policy.destroy?
+    end
+
+    # CapabilityFields overrides: canDelete is the soft delete deleteImage
+    # performs, canRestore its undo (restoreImage).
     def delete_policy_method
-      :destroy?
+      :soft_delete?
     end
 
     def restore_policy_method
-      nil
+      :restore?
     end
   end
 end
